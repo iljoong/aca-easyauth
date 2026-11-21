@@ -1,0 +1,29 @@
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+local.settings.json
+*.secrets.json
+*.pfx
+*.p12
+*.key
+.azure/
+
+# Dependencies, build outputs, and test reports
+node_modules/
+.venv/
+__pycache__/
+.pytest_cache/
+bin/
+obj/
+dist/
+coverage/
+TestResults/
+*.log
+
+# Local tooling
+.vs/
+.idea/
+*.user
+.DS_Store
+Thumbs.db

@@ -1,0 +1,363 @@
+<!doctype html>
+<!-- Throwaway prototype: compare three Easy Auth layouts on one page via ?variant=A, B, or C. -->
+<html lang="ko" data-variant="A">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Easy Auth — UI 프로토타입</title>
+<style>
+  * { box-sizing: border-box }
+  :root { color-scheme: light; --bg:#f4f7fa; --panel:#fff; --ink:#142238; --muted:#4e6079; --line:#c8d5e5; --accent:#145bc7; --soft:#e6effc; --hero:#153154; --heroInk:#fff }
+  :root[data-variant=B] { --bg:#f8f2e7; --panel:#fffdf6; --ink:#24291b; --muted:#565b48; --line:#c9c4b0; --accent:#365831; --soft:#e4ead8; --hero:#e9dfc9; --heroInk:#24291b }
+  :root[data-variant=C] { --bg:#f5f2fb; --panel:#fff; --ink:#262039; --muted:#5e536d; --line:#d5cbe4; --accent:#5939aa; --soft:#ebe4f9; --hero:#281e41; --heroInk:#fff }
+  :root[data-theme=dark] { color-scheme:dark; --bg:#101b2d; --panel:#192940; --ink:#edf3ff; --muted:#b3c2d8; --line:#405571; --accent:#a5c7ff; --soft:#233c60; --hero:#223957; --heroInk:#f2f6ff }
+  :root[data-variant=B][data-theme=dark] { --bg:#22251e; --panel:#2a2e24; --ink:#f4ecd8; --muted:#cbc7b0; --line:#5d6452; --accent:#c0daa2; --soft:#354531; --hero:#3b4033; --heroInk:#f4ecd8 }
+  :root[data-variant=C][data-theme=dark] { --bg:#171421; --panel:#221d32; --ink:#f4efff; --muted:#c0b4d2; --line:#4c4162; --accent:#d2baff; --soft:#352852; --hero:#312048; --heroInk:#fff }
+  body { margin:0; background:var(--bg); color:var(--ink); font:1rem/1.6 "Malgun Gothic","Noto Sans KR",system-ui,sans-serif; padding-bottom:7rem }
+  button,select,input { font:inherit }
+  button,select { color:inherit; background:var(--panel); border:1px solid var(--line); padding:.38rem .7rem; border-radius:.45rem; cursor:pointer }
+  a { color:var(--accent); text-underline-offset:.2em }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:3px }
+  [hidden] { display:none !important }
+  .top { border-bottom:1px solid var(--line); background:var(--panel) }
+  .top-inner { max-width:76rem; margin:auto; padding:.75rem clamp(1rem, 3vw, 2rem); display:flex; flex-wrap:wrap; gap:.75rem 1.5rem; align-items:center }
+  .brand { display:inline-flex; align-items:center; gap:.45rem; font-size:1.13rem; font-weight:850; letter-spacing:-.03em; text-decoration:none; color:var(--ink); white-space:nowrap }
+  .brand-mark { flex:none; width:2rem; height:2rem; padding:.2rem; border-radius:.45rem; background:var(--soft); color:var(--accent) }
+  nav,.user-tools { display:flex; gap:.3rem; align-items:center; flex-wrap:wrap }
+  .user-tools { margin-left:auto }
+  nav a,.user-tools a { color:var(--ink); text-decoration:none; padding:.4rem .65rem; border-radius:.45rem; white-space:nowrap }
+  nav a[aria-current=page],.user-tools a[aria-current=page] { background:var(--soft); color:var(--accent); font-weight:750 }
+  .lock { font-size:.72em; margin-left:.3em }
+  .preview-note { color:var(--muted); font-size:.8rem; margin:0 }
+  .wrap { max-width:76rem; margin:auto; padding:clamp(1rem, 4vw, 3.2rem) clamp(1rem, 3vw, 2rem) }
+  .wrap > .preview-note { margin-bottom:.75rem }
+  h1,h2,h3,p { margin-top:0 }
+  h1 { font-size:clamp(2rem,4.6vw,4.35rem); line-height:1.08; letter-spacing:-.055em; margin-bottom:1rem }
+  h2 { font-size:1.35rem; letter-spacing:-.03em; margin-bottom:.65rem }
+  h3 { font-size:1rem; margin-bottom:.3rem }
+  .lede { max-width:42rem; font-size:clamp(1rem, 2vw, 1.19rem); margin-bottom:0 }
+  .eyebrow { font-size:.82rem; font-weight:750; margin-bottom:.8rem }
+  .muted,small { color:var(--muted) }
+  .panel { background:var(--panel); border:1px solid var(--line); padding:clamp(1rem, 3vw, 1.55rem); min-width:0 }
+  .hero { background:var(--hero); color:var(--heroInk); padding:clamp(1.35rem,5vw,3.8rem) }
+  .flow { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; padding:0; margin:1.4rem 0 0; list-style:none }
+  .flow li { border:1px solid currentColor; padding:.3rem .6rem; border-radius:.25rem; font-size:.86rem }
+  .flow li+li::before { content:"→ "; font-weight:700 }
+  .status-list { display:grid; gap:.6rem; margin:0; padding:0; list-style:none }
+  .status-list li { display:flex; justify-content:space-between; align-items:baseline; gap:.4rem 1rem; padding:.45rem 0; border-bottom:1px solid var(--line) }
+  .status-list li:last-child { border-bottom:0 }
+  .status { background:var(--soft); color:var(--accent); padding:.1rem .5rem; border-radius:.35rem; font-size:.82rem; font-weight:740; white-space:nowrap }
+  .docs { margin-bottom:0; padding-left:1.2rem }
+  .stack { display:grid; gap:1rem }
+  .manual-grid { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); align-items:start; gap:1rem }
+  .steps { margin:0; padding-left:1.55rem }
+  .steps li { padding:.85rem 0 .85rem .3rem; border-top:1px solid var(--line) }
+  .steps li::marker { color:var(--accent); font-weight:800 }
+  .steps p { margin:0 }
+  .steps code { overflow-wrap:anywhere }
+  .steps details { margin-top:.65rem; padding:.45rem .65rem; border:1px solid var(--line); border-radius:.4rem; font-size:.875rem; line-height:1.75 }
+  .steps details[open] { background:var(--soft) }
+  .steps details p { margin-top:.55rem }
+  .step-shot { margin:.85rem 0 .45rem }
+  .step-shot img { display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:.35rem }
+  .step-shot figcaption { margin-top:.35rem; color:var(--muted); font-size:.8125rem }
+  .shot-links { display:flex; flex-wrap:wrap; gap:.2rem .85rem }
+  .detail-head { margin-bottom:1.5rem }
+  .detail-head h1 { font-size:clamp(2rem,4vw,3.35rem) }
+  .facts { margin:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:1rem }
+  .facts dt { font-size:.83rem; color:var(--muted) }
+  .facts dd { margin:0; font-weight:700; overflow-wrap:anywhere }
+  details summary { cursor:pointer; font-weight:750 }
+  details p { margin:.75rem 0 0 }
+  pre { background:var(--soft); border:1px solid var(--line); color:var(--ink); padding:1rem; overflow:auto; max-width:100%; font-size:.8rem; line-height:1.5 }
+  .settings { display:grid; gap:.8rem; margin:0 }
+  .setting { display:flex; justify-content:space-between; align-items:center; gap:.65rem; flex-wrap:wrap; border-top:1px solid var(--line); padding-top:.7rem }
+  input[type=text] { min-width:0; max-width:100%; background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:.3rem; padding:.3rem .5rem }
+  input[type=checkbox] { accent-color:var(--accent) }
+  .checks { display:grid; gap:.6rem }
+  .checks label { display:flex; gap:.5rem; align-items:center }
+  .a .hero { border-radius:1rem; margin-bottom:1rem }
+  .a .home-bottom { display:grid; grid-template-columns:1.15fr 1fr; gap:1rem }
+  .a .panel { border-radius:.75rem }
+  .b .columns { display:grid; grid-template-columns:minmax(0, .66fr) minmax(0, 1.34fr); gap:clamp(1rem, 4vw, 3.25rem); align-items:start }
+  .b .chapter { border-left:.35rem solid var(--accent); padding:.3rem 0 .4rem 1rem }
+  .b .chapter h1 { font-size:clamp(2rem, 4vw, 3.6rem) }
+  .b .article { padding-top:1rem; border-top:1px solid var(--line) }
+  .b .article > section { margin-bottom:1.2rem }
+  .b .flow { display:grid; grid-template-columns:1fr; gap:.35rem }
+  .b .flow li { border:0; border-bottom:1px solid var(--line); border-radius:0 }
+  .b .flow li+li::before { content:"↓ " }
+  .c .console { display:grid; grid-template-columns:minmax(0, 1.55fr) minmax(0, 1fr); gap:1px; border:1px solid var(--line); background:var(--line) }
+  .c .console > * { min-width:0 }
+  .c .panel { border:0 }
+  .c .wide { grid-column:1/-1 }
+  .c .readout { background:var(--hero); color:var(--heroInk); padding:1.35rem }
+  .c .readout .status-list li { border-color:#8f81a6 }
+  .c .flow { margin-top:.4rem }
+  .c .console h1 { font-size:clamp(2rem,4vw,3.4rem) }
+  .switcher { position:fixed; z-index:2; left:50%; bottom:.8rem; transform:translateX(-50%); width:max-content; max-width:calc(100% - 1rem); display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:.35rem .55rem; background:#221b2f; color:#fff; padding:.45rem .65rem; border:1px solid #736882; border-radius:.8rem; box-shadow:0 6px 20px #0005; font-size:.8rem }
+  .switcher button,.switcher select { background:#342b46; color:#fff; border-color:#86789c; padding:.28rem .5rem }
+  .switcher button:focus-visible,.switcher select:focus-visible { outline-color:white }
+  .switcher output { font-weight:750 }
+  @media(max-width:670px) {
+    .top-inner { gap:.45rem .75rem }
+    .top-inner nav { order:3; flex-basis:100% }
+    .a .home-bottom,.b .columns,.c .console,.manual-grid { grid-template-columns:1fr }
+    body { padding-bottom:8rem }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <a href="#home" class="brand">
+      <svg class="brand-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M12 2.7 20 6v5.3c0 4.5-3 7.9-8 10-5-2.1-8-5.5-8-10V6l8-3.3Z"/>
+        <path d="M14 7.7h2.6v7.6H14M7.2 11.5h6m-2.3-2.3 2.3 2.3-2.3 2.3"/>
+      </svg>
+      Easy Auth
+    </a>
+    <nav id="nav" aria-label="주 메뉴"></nav>
+    <div class="user-tools" id="user-tools"></div>
+  </div>
+</header>
+<main class="wrap" id="screen"></main>
+<aside class="switcher" aria-label="프로토타입 비교 도구">
+  <button type="button" id="prev" aria-label="이전 디자인">←</button>
+  <output id="variant-label" aria-live="polite"></output>
+  <button type="button" id="next" aria-label="다음 디자인">→</button>
+  <label for="persona">가상 계정</label>
+  <select id="persona">
+    <option value="guest">미로그인</option><option value="user">일반 사용자</option>
+    <option value="admin">Admin</option><option value="group">Group</option><option value="both">Admin + Group</option>
+  </select>
+</aside>
+<script>
+  const designs = { A: "서비스 안내", B: "가이드북", C: "진단 콘솔" };
+  const routes = { home: "홈", manual: "Manual", admin: "Admin", group: "Group", profile: "내 프로필" };
+  const root = document.documentElement;
+  const screen = document.querySelector("#screen");
+  const persona = document.querySelector("#persona");
+  const params = new URLSearchParams(location.search);
+  let variant = Object.hasOwn(designs, params.get("variant")) ? params.get("variant") : "A";
+  let role = ["guest", "user", "admin", "group", "both"].includes(params.get("demo")) ? params.get("demo") : "user";
+  let theme = ["dark", "light"].includes(params.get("theme")) ? params.get("theme") : null;
+  const systemDark = matchMedia("(prefers-color-scheme: dark)");
+  const demo = { notice: true, maintenance: false, welcome: "Easy Auth 데모에 오신 것을 환영합니다.", checks: [false, false] };
+  const flow = '<ol class="flow"><li>브라우저</li><li>Container Apps Easy Auth</li><li>Microsoft Entra ID</li></ol>';
+  const intro = "앱에 로그인 코드를 추가하지 않아도 Container Apps에서 Microsoft Entra ID로 로그인할 수 있습니다. 앱은 전달받은 신원을 바탕으로 페이지별 권한을 검사합니다.";
+  const docs = `<ul class="docs">
+    <li><a href="https://learn.microsoft.com/azure/container-apps/authentication">Container Apps 인증 및 인가</a></li>
+    <li><a href="https://learn.microsoft.com/security/zero-trust/develop/configure-tokens-group-claims-app-roles">Entra 앱 역할 및 그룹 클레임</a></li>
+  </ul>`;
+  const note = '<p class="preview-note">비교용 프로토타입 · 표시되는 계정과 동작은 모두 가상입니다.</p>';
+  const hasAdmin = () => role === "admin" || role === "both";
+  const hasGroup = () => role === "group" || role === "both";
+  const session = () => `<ul class="status-list">
+    <li>로그인 <span class="status">${role === "guest" ? "미로그인" : "완료"}</span></li>
+    <li>Admin 앱 역할 <span class="status">${hasAdmin() ? "있음" : "없음"}</span></li>
+    <li>Group 멤버십 <span class="status">${hasGroup() ? "있음" : "없음"}</span></li>
+  </ul>`;
+  const sessionPanel = () => `<section class="panel"><h2>현재 세션</h2>${session()}</section>`;
+  const docPanel = () => `<section class="panel"><h2>공식 문서</h2>${docs}</section>`;
+  function homeA() {
+    return `<section class="hero"><p class="eyebrow">Azure Container Apps</p><h1>Easy Auth 탐색기</h1><p class="lede">${intro}</p>${flow}</section>
+      <div class="home-bottom">${sessionPanel()}<section class="panel"><h2>직접 설정하기</h2><p>테넌트 준비부터 첫 로그인 확인까지 따라 해 보세요.</p><a href="#manual">Easy Auth 설정 가이드</a></section></div>`;
+  }
+  function homeB() {
+    return `<div class="columns"><aside class="chapter"><p class="eyebrow">Easy Auth 가이드북</p><h1>로그인에서<br>접근 권한까지</h1>${session()}</aside>
+      <article class="article"><section><h2>로그인은 플랫폼에서</h2><p class="lede">${intro}</p>${flow}</section>
+      <section><h2>접근 권한은 앱에서</h2><p>Admin은 앱 역할, Group은 지정 보안 그룹으로 확인합니다. 하나를 받는다고 다른 하나가 열리지 않습니다.</p></section>
+      <section><h2>공식 문서</h2>${docs}</section></article></div>`;
+  }
+  function homeC() {
+    return `<div class="console"><section class="readout"><h2>현재 세션</h2>${session()}</section>
+      <section class="panel"><p class="eyebrow">Azure Container Apps</p><h1>Easy Auth 진단 콘솔</h1><p>${intro}</p></section>
+      <section class="panel"><h2>로그인 경로</h2>${flow}</section>${docPanel()}</div>`;
+  }
+  const home = { A: homeA, B: homeB, C: homeC };
+  function manualScreenshot(name, alt, caption, learnPath, learnScreen) {
+    const image = `prototype-assets/${name}.png`;
+    return `<figure class="step-shot">
+      <img src="${image}" width="960" height="520" loading="lazy" alt="${alt}">
+      <figcaption>모의 화면 · ${caption}
+        <span class="shot-links">
+          <a href="${image}" target="_blank" rel="noopener" aria-label="${caption} 원본 PNG 보기">원본 PNG 보기</a>
+          <a href="https://learn.microsoft.com/en-us/${learnPath}" target="_blank" rel="noopener" aria-label="Microsoft Learn 실제 화면 보기: ${learnScreen}" title="${learnScreen}">Microsoft Learn 실제 화면 보기</a>
+        </span>
+      </figcaption>
+    </figure>`;
+  }
+  function manualPage() {
+    return `<header class="detail-head">${note}<h1>Easy Auth 설정 가이드</h1>
+      <p class="lede">Container Apps에 Microsoft Entra ID 로그인을 연결합니다. 이 가이드는 로그인 없이 읽을 수 있습니다. 단계별 화면은 실제 Azure 리소스나 계정 정보가 없는 모의 예시입니다.</p></header>
+      <div class="manual-grid">
+        <section class="panel" aria-labelledby="setup-title"><h2 id="setup-title">설정 순서</h2>
+          <ol class="steps">
+            <li><h3>Azure 환경 준비</h3><p>대상 테넌트와 구독을 확인합니다. 이 데모를 배포하려면 Container Apps 환경, ACR, Key Vault, 사용자 할당 관리 ID를 준비합니다.</p>
+              <details><summary>환경과 이미지 권한 상세 보기</summary>
+                <p><strong>대상 확인.</strong> Azure Portal에서 디렉터리를 먼저 선택한 뒤 대상 구독을 확인합니다. CLI를 쓰면 <code>az account show --subscription &lt;구독 ID&gt;</code>의 <code>tenantId</code>가 앱을 등록할 디렉터리와 일치하는지 확인합니다.</p>
+                <p><strong>리소스 만들기.</strong> 리소스 그룹을 만들고 Container Apps 환경, ACR, Key Vault, 사용자 할당 관리 ID를 준비합니다. 이 템플릿은 앱과 Container Apps 환경을 같은 리소스 그룹에 두며, 두 리소스의 Azure 지역도 일치해야 합니다.</p>
+                <p><strong>이미지 빌드와 풀.</strong> <code>az acr build</code>로 이미지를 빌드하고 배포에는 고유 태그 또는 다이제스트를 사용합니다. 런타임 관리 ID에는 ACR의 RBAC 모드에서 <code>AcrPull</code>, ABAC 모드에서 대상 저장소의 <code>Container Registry Repository Reader</code>를 부여합니다. 관리 ID로 풀하려면 ACR이 ARM 대상 토큰 인증을 허용해야 합니다.</p>
+                ${manualScreenshot("01-resource-group", "모의 리소스 그룹에 Container Apps 환경, ACR, Key Vault, 관리 ID가 나열된 화면", "리소스 그룹의 준비 항목",
+                  "azure/azure-resource-manager/management/manage-resource-groups-portal#create-resource-groups", "리소스 그룹 만들기")}
+                <p><a href="https://learn.microsoft.com/azure/container-apps/managed-identity-image-pull">관리 ID로 ACR 이미지 가져오기</a></p>
+              </details></li>
+            <li><h3>Entra 앱 등록</h3><p>대상 테넌트에 단일 테넌트 앱을 등록합니다. 데모의 권한을 재현하려면 <code>Admin</code> 앱 역할을 만들고, 별도 보안 그룹을 준비해 그룹 클레임에 개체 ID가 포함되도록 설정합니다.</p>
+              <details><summary>앱 역할과 그룹 클레임 상세 보기</summary>
+                <p><strong>앱과 테넌트 식별.</strong> Entra 관리 센터의 <strong>앱 등록 → 새 등록</strong>에서 현재 조직 디렉터리 계정만 허용합니다. 개요의 Application (client) ID와 Directory (tenant) ID를 기록합니다. 앱 등록의 Object ID는 Client ID와 다른 값입니다.</p>
+                <p><strong>Admin 경로.</strong> 앱 등록의 <strong>앱 역할</strong>에서 허용 멤버 유형을 Users/Groups, 값은 대소문자를 포함해 <code>Admin</code>으로 생성합니다. 실제 사용자에게 역할을 주는 곳은 <strong>엔터프라이즈 애플리케이션 → 사용자 및 그룹</strong>입니다.</p>
+                <p><strong>Group 경로.</strong> 별도의 보안 그룹을 만들고 그룹의 Object ID를 기록합니다. 앱 등록의 <strong>토큰 구성 → 그룹 클레임 추가</strong>에서 보안 그룹과 Group ID 형식을 선택합니다. 배포의 그룹 ID와 토큰의 그룹 ID가 같아야 하며, 그룹 이름이나 Admin 역할만으로는 접근할 수 없습니다.</p>
+                ${manualScreenshot("02-entra-app", "단일 테넌트, Admin 앱 역할, Security groups 및 Group ID를 강조한 모의 Entra 구성 화면", "Entra 앱 등록에서 확인할 항목",
+                  "entra/identity/enterprise-apps/assign-user-or-group-access-portal#assign-users-and-groups-to-an-application-using-the-microsoft-entra-admin-center", "엔터프라이즈 애플리케이션 사용자 및 역할 할당")}
+                <p><a href="https://learn.microsoft.com/security/zero-trust/develop/configure-tokens-group-claims-app-roles">Entra 앱 역할과 그룹 클레임 구성</a></p>
+              </details></li>
+            <li><h3>클라이언트 비밀을 Key Vault에 저장</h3><p>런타임 관리 ID에 비밀 읽기 권한을 부여합니다. 배포에는 비밀 값 대신 Key Vault 비밀 URI를 사용합니다.</p>
+              <details><summary>비밀 참조와 읽기 권한 상세 보기</summary>
+                <p><strong>비밀 값 저장.</strong> 앱 등록의 <strong>인증서 및 비밀 → 새 클라이언트 비밀</strong>에서 만료일을 지정합니다. 생성 직후 표시되는 <strong>값(Value)</strong>을 Key Vault의 비밀로 저장합니다. Secret ID는 비밀 값이 아니며, 값은 .env, 명령 이력 또는 스크린샷에 남기지 않습니다.</p>
+                <p><strong>접근 권한과 네트워크.</strong> RBAC 방식의 Vault에서는 Container Apps에 연결한 관리 ID에 <code>Key Vault Secrets User</code>를 부여합니다. 방화벽이나 프라이빗 엔드포인트를 사용한다면 Container Apps 환경에서 Vault 호스트에 연결할 수 있어야 합니다.</p>
+                <p><strong>배포 입력.</strong> <code>entraClientSecretUri</code>에는 <code>https://&lt;vault&gt;.vault.azure.net/secrets/&lt;name&gt;</code> 형식의 참조만 넣습니다. 특정 버전을 고정하려면 같은 URI에 버전을 붙입니다. 로그인 오류가 날 때는 비밀 만료, 참조 URI, 관리 ID 권한을 각각 확인합니다.</p>
+                ${manualScreenshot("03-key-vault", "Key Vault 참조 URI와 런타임 관리 ID의 비밀 읽기 권한을 보여주는 모의 화면", "비밀 값 대신 참조 URI와 읽기 권한 확인",
+                  "azure/key-vault/general/rbac-guide#key-vault-scope-role-assignment", "Key Vault 범위의 역할 할당")}
+                <p><a href="https://learn.microsoft.com/azure/container-apps/manage-secrets">Container Apps에서 Key Vault 비밀 참조</a></p>
+              </details></li>
+            <li><h3>외부 인그레스 없이 Easy Auth 활성화</h3><p>이 데모의 Bicep을 <code>enablePublicAccess=false</code>로 배포합니다. Microsoft Entra ID 공급자의 테넌트와 클라이언트 ID가 앱 등록 정보와 일치하는지 확인합니다.</p>
+              <details><summary>초기 배포와 인증 설정 상세 보기</summary>
+                <p><strong>배포 값 점검.</strong> Bicep 파라미터에 앱·환경 이름, 관리 ID 리소스 ID, ACR 로그인 서버와 이미지, Entra 테넌트·클라이언트·그룹 ID, Key Vault 비밀 URI를 지정합니다. <code>az deployment group what-if</code>로 대상 구독과 리소스 그룹에 예상한 변경만 있는지 확인합니다.</p>
+                <p><strong>비공개 초기 배포.</strong> <code>enablePublicAccess=false</code>로 실행해 외부 인그레스를 끈 상태에서 인증 설정을 생성합니다. 앱이 정상 시작하고 이미지 풀 또는 비밀 참조 오류가 없는지 확인한 뒤 배포 출력의 <code>entraRedirectUri</code>를 기록합니다.</p>
+                <p><strong>인증 정책.</strong> Container App의 <strong>인증</strong>에서 플랫폼 인증과 Microsoft Entra ID 공급자가 활성화됐는지 확인합니다. <code>AllowAnonymous</code>는 이 데모에서 공개 안내 요청을 앱에 전달한다는 뜻입니다. 앱의 보호 경로에서 수행하는 서버 권한 검사를 대신하지 않습니다.</p>
+                ${manualScreenshot("04-authentication", "외부 인그레스는 꺼져 있고 Easy Auth와 Microsoft Entra ID 공급자는 켜진 모의 구성 화면", "외부 인그레스를 끈 상태의 Easy Auth",
+                  "azure/container-apps/ingress-how-to#disable-ingress", "관련 화면: Container Apps 인그레스 설정")}
+                <p><a href="../../manual/operator/azure-deployment.md">프로젝트 운영 매뉴얼의 Bicep 배포 절차</a> · <a href="https://learn.microsoft.com/azure/container-apps/authentication">Container Apps 인증 동작</a></p>
+              </details></li>
+            <li><h3>Web 콜백 등록</h3><p>배포가 출력한 <code>entraRedirectUri</code>를 앱 등록의 <strong>인증 → Web 리디렉션 URI</strong>에 추가합니다. 기본 경로는 <code>https://&lt;앱 호스트&gt;/.auth/login/aad/callback</code>입니다.</p>
+              <details><summary>리디렉션 URI 일치 조건 상세 보기</summary>
+                <p><strong>Web 플랫폼 선택.</strong> 앱 등록의 <strong>인증</strong>에서 <strong>플랫폼 추가 → Web</strong>을 선택합니다. 배포가 출력한 콜백을 그대로 붙여 넣고, 이 프로젝트의 설정에 맞춰 Web 인증의 ID 토큰 옵션을 확인합니다.</p>
+                <p><strong>문자 단위 일치.</strong> 등록하는 값은 홈 주소가 아니라 <code>/.auth/login/aad/callback</code>으로 끝나는 전체 HTTPS URI입니다. 호스트, 경로, 끝의 슬래시가 맞지 않으면 로그인 후 리디렉션 URI 불일치 오류가 날 수 있습니다.</p>
+                <p><strong>사용자 지정 도메인.</strong> 실제 브라우저에 노출하는 도메인의 콜백을 Entra에 등록합니다. <code>APP_PUBLIC_ORIGIN</code>에는 콜백 경로 없이 <code>https://&lt;도메인&gt;</code>만 넣습니다. 이 값이 브라우저에서 보내는 Origin과 같아야 쓰기 요청이 허용됩니다.</p>
+                ${manualScreenshot("05-web-callback", "Web 플랫폼에 가상의 HTTPS Easy Auth 콜백 URI가 저장된 모의 Entra 인증 화면", "Web 리디렉션 URI 등록 예시",
+                  "azure/healthcare-apis/register-application#authentication-setting-confidential-vs-public", "Entra 앱 등록의 인증 및 Web 플랫폼 선택")}
+                <p><a href="https://learn.microsoft.com/azure/container-apps/authentication-azure-active-directory">Entra 인증 공급자와 콜백 구성</a></p>
+              </details></li>
+            <li><h3>HTTPS 공개 후 인증과 권한 확인</h3><p>Easy Auth가 켜져 있고 콜백이 일치할 때만 외부 인그레스를 엽니다. 로그아웃 상태에서 안내 화면은 열리고 보호 API는 <code>401</code>인지, 로그인 후 권한이 없는 Admin·Group 페이지는 <code>403</code>인지 확인합니다.</p>
+              <details><summary>공개 전환과 테스트 순서 상세 보기</summary>
+                <p><strong>HTTPS 공개.</strong> Easy Auth와 콜백을 확인한 뒤 변경 내용을 다시 미리 보고 <code>enablePublicAccess=true</code>로 재배포합니다. 출력의 <code>appUrl</code>로 접속하고 Azure에서 최신 리비전의 실행 상태와 외부 인그레스의 HTTPS 설정을 확인합니다.</p>
+                <p><strong>미로그인 확인.</strong> 새 브라우저 세션에서 공개 안내 화면이 열리는지 확인합니다. 보호 페이지에서는 로그인으로 이동하고 보호 API의 조회·쓰기 요청은 <code>401</code>을 반환해야 합니다.</p>
+                <p><strong>로그인 후 권한 확인.</strong> 일반 계정으로 Admin·Group을 직접 열면 <code>403</code>, Admin 전용 계정은 Admin만, Group 전용 계정은 Group만 허용되는지 확인합니다. 권한 거부는 탭이 보이는지가 아니라 서버 응답으로 판단합니다. 역할이나 그룹을 변경했다면 로그아웃한 뒤 새로 로그인합니다.</p>
+                ${manualScreenshot("06-smoke-check", "HTTPS 공개 전환 뒤 미로그인, 일반 계정, Admin 전용, Group 전용의 기대 결과를 비교한 모의 점검 화면", "계정 유형별 접근 확인 예시",
+                  "azure/container-apps/quickstart-portal#verify-the-deployment", "공개 URL을 열어 Container Apps 배포 확인")}
+                <p><a href="../../manual/operator/azure-deployment.md">배포 후 스모크 테스트</a> · <a href="../../docs/specs/access-matrix.md">프로젝트 계정별 권한표</a></p>
+              </details></li>
+          </ol>
+        </section>
+        <aside class="stack" aria-label="참고 자료">
+          <section class="panel"><h2>문서와 링크</h2>${docs}
+            <ul class="docs">
+              <li><a href="https://learn.microsoft.com/azure/container-apps/authentication-azure-active-directory">Entra 로그인 구성 절차</a></li>
+              <li><a href="https://learn.microsoft.com/azure/container-apps/manage-secrets">Key Vault 비밀 참조</a></li>
+              <li><a href="../../manual/operator/azure-deployment.md">이 프로젝트의 Azure 배포 운영 매뉴얼</a></li>
+            </ul>
+          </section>
+          <section class="panel"><h2>공개 범위</h2><p>홈과 Manual을 공개해도 Admin·Group까지 열리는 것은 아닙니다. 보호 페이지와 API 권한은 서버에서 각각 확인합니다.</p></section>
+        </aside>
+      </div>`;
+  }
+  const profile = `<section class="panel"><h2>계정 정보</h2><dl class="facts">
+    <div><dt>Full name</dt><dd>김예시</dd></div><div><dt>Email</dt><dd>demo.user@example.invalid</dd></div>
+  </dl></section><details class="panel"><summary>.auth/me 응답 미리보기</summary>
+    <p class="muted">허용된 클레임의 가상 JSON입니다. 원본 응답, 토큰 및 쿠키는 표시하지 않습니다.</p><pre id="claims"></pre></details>`;
+  const admin = `<section class="panel"><h2>서비스 설정</h2><p class="muted">예시 값만 바뀌며 Azure 리소스나 다른 사용자에게 영향을 주지 않습니다.</p>
+    <div class="settings"><label class="setting">환영 메시지 <input type="text" data-setting="welcome"></label>
+    <label class="setting">공지 표시 <input type="checkbox" data-setting="notice"></label>
+    <label class="setting">데모 점검 모드 <input type="checkbox" data-setting="maintenance"></label></div></section>`;
+  const group = `<section class="panel"><h2>그룹 전용 공지</h2><p>데모 세션에서는 로그인과 그룹 권한 확인 흐름을 함께 살펴봅니다.</p></section>
+    <section class="panel"><h2>온보딩 체크리스트</h2><div class="checks">
+    <label><input type="checkbox" data-check="0">내 프로필에서 세션 확인</label>
+    <label><input type="checkbox" data-check="1">팀 핸드북 예시 확인</label></div></section>
+    <section class="panel"><details><summary>팀 핸드북 · 예시 자료</summary><p>팀 전용 자료가 배치될 자리입니다. 실제 내부 링크는 포함하지 않습니다.</p></details></section>`;
+  function subPage(page) {
+    const allowed = page === "profile" ? role !== "guest" : page === "admin" ? hasAdmin() : hasGroup();
+    const msg = role === "guest" ? "가상 계정을 선택하거나 상단의 로그인을 눌러 보세요." :
+      page === "admin" ? "Admin 앱 역할이 있는 계정만 접근할 수 있습니다." : "지정 보안 그룹의 구성원만 접근할 수 있습니다.";
+    const content = allowed ? { profile, admin, group }[page] :
+      `<section class="panel"><h2>${role === "guest" ? "로그인이 필요합니다" : "접근 권한이 없습니다"}</h2><p>${msg}</p><a href="#home">홈으로 이동</a></section>`;
+    const heading = `${note}<h1>${routes[page]}</h1>`;
+    if (variant === "B") return `<div class="columns"><aside class="chapter">${heading}${session()}</aside><div class="article stack">${content}</div></div>`;
+    if (variant === "C") return `<div class="console"><section class="panel">${heading}</section><section class="readout">${session()}</section><div class="panel wide stack">${content}</div></div>`;
+    return `<header class="detail-head">${heading}</header><div class="stack">${content}</div>`;
+  }
+  function render() {
+    const hash = location.hash.slice(1);
+    const page = Object.hasOwn(routes, hash) ? hash : "home";
+    const dark = theme ? theme === "dark" : systemDark.matches;
+    root.dataset.variant = variant;
+    root.dataset.theme = dark ? "dark" : "light";
+    screen.className = `wrap ${variant.toLowerCase()}`;
+    document.title = `Easy Auth — ${routes[page]} · UI 프로토타입`;
+    document.querySelector("#variant-label").textContent = `${variant} · ${designs[variant]}`;
+    persona.value = role;
+    const current = item => page === item ? 'aria-current="page"' : "";
+    document.querySelector("#nav").innerHTML = ["home","manual","admin","group"].map(item => {
+      const locked = (item === "admin" && !hasAdmin()) || (item === "group" && !hasGroup());
+      return `<a href="#${item}" ${current(item)}>${routes[item]}${locked ? '<span class="lock" aria-label="권한 필요">🔒</span>' : ""}</a>`;
+    }).join("");
+    const mode = dark ? "라이트" : "다크";
+    document.querySelector("#user-tools").innerHTML = `${role === "guest" ? '<button id="login">로그인 · 예시</button>' :
+      `<a href="#profile" ${current("profile")}>내 프로필</a><button id="logout">로그아웃</button>`}
+      <button id="theme" aria-label="${mode} 모드로 전환" title="${mode} 모드">${dark ? "☀" : "☾"}</button>`;
+    screen.innerHTML = page === "home" ? `${note}${home[variant]()}` :
+      page === "manual" ? manualPage() : subPage(page);
+    document.querySelector("#login")?.addEventListener("click", () => { role = "user"; location.hash = "profile"; render(); });
+    document.querySelector("#logout")?.addEventListener("click", () => { role = "guest"; location.hash = "home"; render(); });
+    document.querySelector("#theme").addEventListener("click", () => { theme = dark ? "light" : "dark"; render(); document.querySelector("#theme").focus(); });
+    const json = document.querySelector("#claims");
+    if (json) json.textContent = JSON.stringify({ provider: "aad", claims: [
+      { typ: "name", val: "김예시" }, { typ: "email", val: "demo.user@example.invalid" },
+      ...(hasAdmin() ? [{ typ: "roles", val: "Admin" }] : []),
+      ...(hasGroup() ? [{ typ: "groups", val: "demo-group-id (예시)" }] : [])
+    ] }, null, 2);
+    screen.querySelectorAll("[data-setting]").forEach(input => {
+      const key = input.dataset.setting;
+      const property = input.type === "checkbox" ? "checked" : "value";
+      input[property] = demo[key];
+      input.addEventListener("input", () => { demo[key] = input[property]; });
+    });
+    screen.querySelectorAll("[data-check]").forEach(input => {
+      const key = Number(input.dataset.check);
+      input.checked = demo.checks[key];
+      input.addEventListener("change", () => { demo.checks[key] = input.checked; });
+    });
+  }
+  function cycle(step) {
+    const keys = Object.keys(designs);
+    variant = keys[(keys.indexOf(variant) + step + keys.length) % keys.length];
+    const url = new URL(location.href);
+    url.searchParams.set("variant", variant);
+    url.searchParams.delete("demo");
+    url.searchParams.delete("theme");
+    try { history.replaceState(null, "", url); }
+    catch {
+      if (role !== "user") url.searchParams.set("demo", role);
+      if (theme) url.searchParams.set("theme", theme);
+      location.replace(url);
+      return;
+    }
+    render();
+  }
+  document.querySelector("#prev").addEventListener("click", () => cycle(-1));
+  document.querySelector("#next").addEventListener("click", () => cycle(1));
+  persona.addEventListener("change", () => { role = persona.value; render(); });
+  addEventListener("hashchange", render);
+  systemDark.addEventListener("change", render);
+  addEventListener("keydown", event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+      event.target.closest?.("input,textarea,select,[contenteditable]")) return;
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      cycle(event.key === "ArrowLeft" ? -1 : 1);
+    }
+  });
+  render();
+</script>
+</body>
+</html>

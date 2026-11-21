@@ -1,0 +1,12 @@
+**
+!Dockerfile
+!requirements.txt
+!src/
+!src/app/
+!src/app/*.py
+!src/app/static/
+!src/app/static/easyauth.css
+!src/app/static/theme.js
+!src/app/static/manual.html
+!src/app/prototype-assets/
+!src/app/prototype-assets/0[1-6]-*.png

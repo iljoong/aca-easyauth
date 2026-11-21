@@ -1,0 +1,72 @@
+<header class="page-head"><h1>Easy Auth 설정 가이드</h1>
+  <p class="lede">Container Apps에 Microsoft Entra ID 로그인을 연결합니다. 로그인 없이 읽을 수 있으며, 단계별 PNG는 실제 계정이나 리소스 정보가 없는 모의 화면입니다.</p>
+</header>
+<div class="manual-grid">
+  <section class="panel" aria-labelledby="setup-title"><h2 id="setup-title">설정 순서</h2>
+    <ol class="steps">
+      <li><h3>Azure 환경 준비</h3><p>대상 테넌트와 구독을 확인하고 Container Apps 환경, ACR, Key Vault, 사용자 할당 관리 ID를 준비합니다.</p>
+        <details><summary>환경과 이미지 권한 상세 보기</summary>
+          <p><strong>대상 확인.</strong> <code>az account show --subscription &lt;구독 ID&gt;</code>의 <code>tenantId</code>가 앱을 등록할 Entra 디렉터리와 일치하는지 확인합니다.</p>
+          <p><strong>리소스 만들기.</strong> 앱과 Container Apps 환경은 같은 리소스 그룹과 지역에 둡니다. 이 환경에는 앱 포트에 직접 접근할 수 있는 신뢰하지 않는 워크로드를 두지 않습니다.</p>
+          <p><strong>이미지 빌드와 풀.</strong> <code>az acr build</code>로 이미지를 빌드하고 고유 태그나 다이제스트를 사용합니다. 관리 ID에 RBAC 모드의 <code>AcrPull</code> 또는 ABAC 모드의 대상 저장소 <code>Container Registry Repository Reader</code>를 부여합니다. ACR에서 ARM 대상 토큰 인증도 허용해야 합니다.</p>
+          <figure class="step-shot"><img src="/assets/01-resource-group.png" width="960" height="520" loading="lazy" alt="Container Apps 환경, ACR, Key Vault, 관리 ID가 나열된 모의 리소스 그룹">
+            <figcaption>모의 화면 · 리소스 그룹 준비 항목 <span class="shot-links"><a href="/assets/01-resource-group.png" target="_blank" rel="noopener">원본 PNG 보기</a><a href="https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/manage-resource-groups-portal#create-resource-groups" target="_blank" rel="noopener">Microsoft Learn 실제 화면 보기</a></span></figcaption>
+          </figure><p><a href="https://learn.microsoft.com/azure/container-apps/managed-identity-image-pull">관리 ID로 이미지 가져오기</a></p>
+        </details></li>
+      <li><h3>Entra 앱 등록</h3><p>단일 테넌트 앱을 등록하고 Admin 앱 역할과 Group용 보안 그룹을 별도로 구성합니다.</p>
+        <details><summary>앱 역할과 그룹 클레임 상세 보기</summary>
+          <p><strong>앱과 테넌트 식별.</strong> Entra의 <strong>앱 등록 → 새 등록</strong>에서 현재 조직 디렉터리 계정만 허용합니다. 개요의 Application (client) ID와 Directory (tenant) ID를 기록합니다. 앱 등록 Object ID는 Client ID와 다릅니다.</p>
+          <p><strong>Admin.</strong> 앱 역할의 허용 멤버 유형은 Users/Groups, 값은 <code>Admin</code>입니다. 사용자 할당은 <strong>엔터프라이즈 애플리케이션 → 사용자 및 그룹</strong>에서 합니다.</p>
+          <p><strong>Group.</strong> 보안 그룹의 Object ID를 기록하고 <strong>토큰 구성 → 그룹 클레임 추가</strong>에서 Security groups와 Group ID를 선택합니다. 앱은 배포에 설정한 개체 ID를 비교하며, Admin 역할만으로는 Group이 열리지 않습니다.</p>
+          <p><strong>프로필 이메일.</strong> <strong>토큰 구성 → 선택적 클레임 추가 → ID → email</strong>에서 ID 토큰에 이메일을 요청할 수 있습니다. Entra에 이메일 값이 없는 계정은 계속 ‘제공되지 않음’으로 표시됩니다.</p>
+          <figure class="step-shot"><img src="/assets/02-entra-app.png" width="960" height="520" loading="lazy" alt="단일 테넌트, Admin 앱 역할, 보안 그룹 클레임을 보여주는 모의 Entra 설정">
+            <figcaption>모의 화면 · Entra 앱 등록에서 확인할 항목 <span class="shot-links"><a href="/assets/02-entra-app.png" target="_blank" rel="noopener">원본 PNG 보기</a><a href="https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/assign-user-or-group-access-portal#assign-users-and-groups-to-an-application-using-the-microsoft-entra-admin-center" target="_blank" rel="noopener">Microsoft Learn 실제 화면 보기</a></span></figcaption>
+          </figure><p><a href="https://learn.microsoft.com/security/zero-trust/develop/configure-tokens-group-claims-app-roles">앱 역할과 그룹 클레임 구성</a></p>
+        </details></li>
+      <li><h3>클라이언트 비밀을 Key Vault에 저장</h3><p>런타임 관리 ID에 읽기 권한을 주고 배포에는 비밀 URI만 전달합니다.</p>
+        <details><summary>비밀 참조와 읽기 권한 상세 보기</summary>
+          <p><strong>값 저장.</strong> 앱 등록의 <strong>인증서 및 비밀 → 새 클라이언트 비밀</strong>에서 만료일을 지정합니다. 생성 직후 표시되는 값(Value)을 Key Vault에만 저장합니다. Secret ID는 비밀 값이 아닙니다. 실제 값은 .env, 로그, 명령 이력과 스크린샷에 남기지 않습니다.</p>
+          <p><strong>권한과 연결.</strong> RBAC 방식의 Vault에 <code>Key Vault Secrets User</code>를 런타임 관리 ID에 부여합니다. Vault 방화벽이나 프라이빗 엔드포인트를 쓴다면 Container Apps 환경에서 Vault에 접근할 수 있어야 합니다.</p>
+          <p><strong>배포 입력.</strong> <code>entraClientSecretUri</code>에는 <code>https://&lt;vault&gt;.vault.azure.net/secrets/&lt;name&gt;</code> 형식의 URI를 넣습니다. 특정 버전을 고정할 때는 버전을 덧붙입니다. 오류가 나면 만료일, URI, 관리 ID 권한을 확인합니다.</p>
+          <figure class="step-shot"><img src="/assets/03-key-vault.png" width="960" height="520" loading="lazy" alt="참조 URI와 관리 ID의 비밀 읽기 권한을 보여주는 모의 Key Vault 화면">
+            <figcaption>모의 화면 · 비밀 참조와 권한 <span class="shot-links"><a href="/assets/03-key-vault.png" target="_blank" rel="noopener">원본 PNG 보기</a><a href="https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide#key-vault-scope-role-assignment" target="_blank" rel="noopener">Microsoft Learn 실제 화면 보기</a></span></figcaption>
+          </figure><p><a href="https://learn.microsoft.com/azure/container-apps/manage-secrets">Container Apps에서 Key Vault 비밀 참조</a></p>
+        </details></li>
+      <li><h3>외부 인그레스 없이 Easy Auth 활성화</h3><p><code>enablePublicAccess=false</code>로 초기 배포하고 Easy Auth 공급자를 확인합니다.</p>
+        <details><summary>초기 배포와 인증 정책 상세 보기</summary>
+          <p><strong>배포 값.</strong> 앱·환경 이름, 관리 ID 리소스 ID, ACR 서버와 이미지, Entra 테넌트·클라이언트·그룹 ID, Key Vault 비밀 URI를 Bicep에 지정합니다. <code>az deployment group what-if</code>에서 대상과 변경 내용을 검토합니다.</p>
+          <p><strong>초기 배포.</strong> 외부 인그레스를 끈 상태에서 인증 설정을 만듭니다. 앱이 정상 시작하고 이미지 풀 또는 비밀 참조 오류가 없는지 확인한 후 출력의 <code>entraRedirectUri</code>를 기록합니다.</p>
+          <p><strong>인증 정책.</strong> Container App의 <strong>인증</strong>에서 Easy Auth와 Microsoft Entra ID 공급자가 활성화됐는지 확인합니다. <code>AllowAnonymous</code>는 공개 안내 요청을 앱에 전달할 뿐이며 보호 경로의 서버 권한 검사를 대신하지 않습니다.</p>
+          <figure class="step-shot"><img src="/assets/04-authentication.png" width="960" height="520" loading="lazy" alt="외부 인그레스는 꺼져 있고 Easy Auth는 활성화된 모의 구성">
+            <figcaption>모의 화면 · 비공개 초기 배포 <span class="shot-links"><a href="/assets/04-authentication.png" target="_blank" rel="noopener">원본 PNG 보기</a><a href="https://learn.microsoft.com/en-us/azure/container-apps/ingress-how-to#disable-ingress" target="_blank" rel="noopener">Microsoft Learn 실제 화면 보기</a></span></figcaption>
+          </figure><p><a href="https://learn.microsoft.com/azure/container-apps/authentication">Container Apps 인증 동작</a></p>
+        </details></li>
+      <li><h3>Web 콜백 등록</h3><p>배포 출력의 <code>entraRedirectUri</code>를 Entra 앱의 Web 리디렉션 URI에 추가합니다.</p>
+        <details><summary>리디렉션 URI 일치 조건 상세 보기</summary>
+          <p><strong>Web 플랫폼.</strong> 앱 등록의 <strong>인증 → 플랫폼 추가 → Web</strong>에서 출력값을 그대로 등록합니다. 이 데모에 맞춰 ID 토큰 옵션도 확인합니다.</p>
+          <p><strong>정확한 주소.</strong> 홈 주소가 아니라 <code>https://&lt;앱 호스트&gt;/.auth/login/aad/callback</code> 전체를 등록합니다. 호스트, 경로 또는 마지막 슬래시가 다르면 리디렉션 URI 불일치로 로그인하지 못할 수 있습니다.</p>
+          <p><strong>사용자 지정 도메인.</strong> 실제 접속 도메인의 콜백을 등록하고, <code>APP_PUBLIC_ORIGIN</code>에는 콜백 경로 없이 HTTPS 출처만 지정합니다. 브라우저의 Origin과 일치해야 쓰기가 허용됩니다.</p>
+          <figure class="step-shot"><img src="/assets/05-web-callback.png" width="960" height="520" loading="lazy" alt="Web 플랫폼에 예시 Easy Auth 콜백 URI를 등록한 모의 Entra 화면">
+            <figcaption>모의 화면 · Web 리디렉션 URI <span class="shot-links"><a href="/assets/05-web-callback.png" target="_blank" rel="noopener">원본 PNG 보기</a><a href="https://learn.microsoft.com/en-us/azure/healthcare-apis/register-application#authentication-setting-confidential-vs-public" target="_blank" rel="noopener">Microsoft Learn 실제 화면 보기</a></span></figcaption>
+          </figure><p><a href="https://learn.microsoft.com/azure/container-apps/authentication-entra">Container Apps의 Entra 공급자 설정</a></p>
+        </details></li>
+      <li><h3>HTTPS 공개 후 인증과 권한 확인</h3><p>Easy Auth와 콜백을 확인한 뒤 외부 인그레스를 엽니다.</p>
+        <details><summary>공개 전환과 테스트 순서 상세 보기</summary>
+          <p><strong>공개 배포.</strong> 변경 내용을 다시 미리 본 뒤 <code>enablePublicAccess=true</code>로 재배포합니다. <code>appUrl</code>에서 HTTPS로 접속하고 최신 리비전과 외부 인그레스 상태를 확인합니다.</p>
+          <p><strong>미로그인 검사.</strong> 홈과 Manual은 열려야 합니다. Admin·Group은 로그인으로 이동하고, 보호 API의 조회·쓰기 요청은 <code>401</code>이어야 합니다.</p>
+          <p><strong>로그인 후 검사.</strong> 이메일이 설정된 테스트 계정으로 프로필 값을 확인합니다. 일반 계정은 Admin·Group에서 <code>403</code>, Admin 전용 계정은 Admin만, Group 전용 계정은 Group만 열려야 합니다. 탭이 아니라 직접 URL에서 확인하고, 클레임 설정이나 권한을 바꾼 뒤에는 다시 로그인합니다.</p>
+          <figure class="step-shot"><img src="/assets/06-smoke-check.png" width="960" height="520" loading="lazy" alt="계정 유형별로 Manual, Admin, Group과 보호 API의 기대 응답을 비교한 모의 화면">
+            <figcaption>모의 화면 · 계정 유형별 접근 확인 <span class="shot-links"><a href="/assets/06-smoke-check.png" target="_blank" rel="noopener">원본 PNG 보기</a><a href="https://learn.microsoft.com/en-us/azure/container-apps/quickstart-portal#verify-the-deployment" target="_blank" rel="noopener">Microsoft Learn 실제 화면 보기</a></span></figcaption>
+          </figure><p><a href="https://learn.microsoft.com/azure/container-apps/ingress-how-to">외부 인그레스와 HTTPS 설정</a></p>
+        </details></li>
+    </ol>
+  </section>
+  <aside class="stack" aria-label="참고 자료">
+    <section class="panel"><h2>공식 문서</h2><ul class="docs">
+      <li><a href="https://learn.microsoft.com/azure/container-apps/authentication">Container Apps 인증 및 인가</a></li>
+      <li><a href="https://learn.microsoft.com/azure/container-apps/authentication-entra">Entra 로그인 구성 절차</a></li>
+      <li><a href="https://learn.microsoft.com/azure/container-apps/manage-secrets">Key Vault 비밀 참조</a></li>
+    </ul></section>
+    <section class="panel"><h2>공개 범위</h2><p>홈과 Manual은 공개합니다. Admin·Group과 게시판 API의 접근 권한은 서버에서 별도로 확인합니다.</p></section>
+  </aside>
+</div>
