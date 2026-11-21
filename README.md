@@ -60,6 +60,6 @@ Manual의 접힌 상세 설명에는 단계별 모의 PNG와 해당 Microsoft Le
 | `infra/` | Bicep 및 배포 템플릿 |
 | `.github/workflows/`, `.github/skills/` | GitHub Actions 및 저장소용 커스텀 스킬 |
 
-루트 `.env`는 로컬 배포 설정용이며 Git과 컨테이너 빌드에서 제외합니다. 비밀 값은 Key Vault에만 저장합니다. 설정을 준비하고 새 이미지로 갱신하는 방법은 [운영 매뉴얼](manual/operator/azure-deployment.md)을 참고하세요.
+Azure 배포 시 루트 [`.env.example`](.env.example)을 `.env`로 복사해 필요한 값을 채웁니다. 로컬 실행에는 `.env`가 필요하지 않습니다. `.env`는 Git과 컨테이너 빌드에서 제외하며, 비밀 값은 Key Vault에만 저장합니다. 자세한 절차는 [운영 매뉴얼](manual/operator/azure-deployment.md)을 참고하세요.
 
 참고: [Container Apps 인증 및 인가](https://learn.microsoft.com/azure/container-apps/authentication), [Entra 그룹 클레임 및 앱 역할](https://learn.microsoft.com/security/zero-trust/develop/configure-tokens-group-claims-app-roles).

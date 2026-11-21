@@ -11,7 +11,7 @@
 
 ## 이미지 빌드와 배포
 
-루트 `.env`를 이 환경 전용 `KEY=value` 파일로 준비합니다. 아래 예시에 나오는 `AZURE_*`, `ENTRA_*` 값은 비밀이 아닌 이름, ID, 태그 또는 참조 URI입니다. `.env`는 Git과 컨테이너 빌드에서 제외되며, 클라이언트 비밀 값은 저장하지 않습니다. Azure 명령마다 구독을 지정하므로 공유 CLI의 기본 구독은 바꾸지 않습니다.
+루트에 `.env`가 없다면 `Copy-Item .env.example .env`로 [템플릿](../../.env.example)을 복사하고 빈 값을 채웁니다. 기존 `.env`가 있으면 덮어쓰지 않습니다. 템플릿에는 기본 배포에 필요한 입력만 있으며, 배포 결과를 기록하는 값이나 선택 사항인 VM 권한 부여 설정은 포함하지 않습니다. `.env`는 Git과 컨테이너 빌드에서 제외되며, 클라이언트 비밀 값 대신 Key Vault 비밀 URI만 저장합니다. Azure 명령마다 구독을 지정하므로 공유 CLI의 기본 구독은 바꾸지 않습니다.
 
 `az acr build`는 로컬 Docker 데몬 없이 이미지를 빌드합니다. 매번 새 `AZURE_IMAGE_TAG`를 `easyauth-demo:고유태그` 형식으로 지정하고, 배포에는 빌드 결과의 다이제스트를 사용합니다. 아래 예시는 PowerShell 7에서 실행하며, `.env`나 로컬 자격 증명이 업로드되지 않도록 필요한 파일만 임시 빌드 컨텍스트에 복사합니다.
 
@@ -84,7 +84,7 @@ az deployment group create @target --name easyauth-public --parameters @paramete
   --query properties.outputs -o json
 ```
 
-출력의 `appUrl`을 접속 주소로 사용합니다. 아래 스모크 테스트까지 통과하면 `.env`의 `AZURE_IMAGE`와 `AZURE_DEPLOYMENT_NAME`을 적용한 다이제스트 참조와 배포 이름으로 갱신하고, `ENABLE_PUBLIC_ACCESS=true`를 기록합니다. 이 템플릿은 기본 ACA 호스트 이름을 사용합니다. 사용자 지정 도메인은 Entra 콜백과 `APP_PUBLIC_ORIGIN`을 그 도메인으로 함께 변경해야 합니다.
+출력의 `appUrl`을 접속 주소로 사용합니다. 아래 스모크 테스트까지 통과하면 필요에 따라 적용된 다이제스트 참조, 배포 이름, 공개 여부를 `.env`에 기록할 수 있습니다. 기록용 키(`AZURE_IMAGE`, `AZURE_DEPLOYMENT_NAME`, `ENABLE_PUBLIC_ACCESS`)는 배포 명령의 입력으로 읽지 않습니다. 이 템플릿은 기본 ACA 호스트 이름을 사용합니다. 사용자 지정 도메인은 Entra 콜백과 `APP_PUBLIC_ORIGIN`을 그 도메인으로 함께 변경해야 합니다.
 
 ## 스모크 테스트와 운영
 
@@ -100,7 +100,7 @@ az deployment group create @target --name easyauth-public --parameters @paramete
 
 ## 선택 사항: VM 관리 ID에 배포 권한 부여
 
-[권한 부여 스크립트](../../infra/grant-deployment-access.ps1)는 VM 관리 ID가 배포를 실행할 때만 사용합니다. Azure 역할 할당 권한이 있는 관리자가 실행합니다. `VmPrincipalId`는 VM 배포용 관리 ID의 **개체 ID(principal ID)**이며, 클라이언트 ID나 앱 런타임 관리 ID가 아닙니다. 스크립트의 기본 이름은 기존 환경용이므로 새 환경에서 다음과 같이 대상 값을 모두 지정합니다.
+[권한 부여 스크립트](../../infra/grant-deployment-access.ps1)는 VM 관리 ID가 배포를 실행할 때만 사용합니다. 이 경우에만 `.env`에 `AZURE_RUNTIME_IDENTITY_NAME`과 `AZURE_KEY_VAULT`를 추가합니다. Azure 역할 할당 권한이 있는 관리자가 실행합니다. `VmPrincipalId`는 VM 배포용 관리 ID의 **개체 ID(principal ID)**이며, 클라이언트 ID나 앱 런타임 관리 ID가 아닙니다. 스크립트의 기본 이름은 기존 환경용이므로 새 환경에서 다음과 같이 대상 값을 모두 지정합니다.
 
 ```powershell
 $config = Get-Content .env -Raw | ConvertFrom-StringData
