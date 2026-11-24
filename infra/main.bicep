@@ -32,6 +32,10 @@ param entraGroupId string
 @description('HTTPS Key Vault secret URI (no secret value), optionally with a version.')
 param entraClientSecretUri string
 
+@description('HTTPS Key Vault secret URI containing the private token-store container SAS URL, not the SAS value.')
+@minLength(1)
+param tokenStoreSasSecretUri string
+
 @description('Set true only after a bootstrap deployment has enabled and verified the Easy Auth configuration.')
 param enablePublicAccess bool = false
 
@@ -41,6 +45,7 @@ resource environment 'Microsoft.App/managedEnvironments@2025-01-01' existing = {
 
 var publicOrigin = 'https://${appName}.${environment.properties.defaultDomain}'
 var clientSecretName = 'entra-client-secret'
+var tokenStoreSecretName = 'token-store-sas'
 
 resource app 'Microsoft.App/containerApps@2025-01-01' = {
   name: appName
@@ -71,6 +76,11 @@ resource app 'Microsoft.App/containerApps@2025-01-01' = {
         {
           name: clientSecretName
           keyVaultUrl: entraClientSecretUri
+          identity: identityResourceId
+        }
+        {
+          name: tokenStoreSecretName
+          keyVaultUrl: tokenStoreSasSecretUri
           identity: identityResourceId
         }
       ]
@@ -138,7 +148,10 @@ resource auth 'Microsoft.App/containerApps/authConfigs@2025-01-01' = {
     }
     login: {
       tokenStore: {
-        enabled: false
+        enabled: true
+        azureBlobStorage: {
+          sasUrlSettingName: tokenStoreSecretName
+        }
       }
     }
   }

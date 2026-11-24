@@ -41,6 +41,8 @@ Manual의 접힌 상세 설명에는 단계별 모의 PNG와 해당 Microsoft Le
 
 프로필에는 Easy Auth에서 전달한 `name`, `email`을 Full name, Email로 표시합니다. 해당 값이 없으면 `제공되지 않음`을 표시합니다. 접힌 JSON 미리보기는 `name`, `email`, `oid`, `tid`, `roles`, `groups`만 포함하며, `/.auth/me`를 호출하거나 원본 응답·토큰·세션 쿠키를 표시하지 않습니다.
 
+Azure 배포에서는 **Easy Auth token store**를 Azure Blob Storage에 연결합니다. `infra/token-store.bicep`은 공개 네트워크 엔드포인트와 비공개 컨테이너를 만들며, 익명 Blob 접근은 차단합니다. 컨테이너 SAS URL은 Key Vault에 저장하고 Easy Auth만 비밀 참조로 사용합니다. 앱 환경 변수나 UI에는 SAS·토큰을 추가하지 않습니다. 단, 플랫폼의 `/.auth/me`는 로그인한 본인의 토큰을 반환할 수 있으며 이 템플릿은 그 경로를 차단하지 않습니다. SAS 준비와 만료 전 갱신은 [운영 매뉴얼](manual/operator/azure-deployment.md)을 따릅니다.
+
 게시판 JSON API는 `GET`·`POST /api/{구역}`과 `GET`·`PUT`·`DELETE /api/{구역}/{id}`를 제공합니다. 작성·수정 본문에는 `body`만 보냅니다(앞뒤 공백을 제거한 뒤 최대 1,000자). 읽기 권한만 있더라도 게시물을 볼 수 있지만, 쓰려면 신원을 확인할 수 있는 `tid`와 `oid`가 모두 필요합니다. Admin·Group 페이지의 접힌 게시판 권한 예제는 같은 정책을 사용합니다.
 
 ## 데모 시나리오
@@ -60,6 +62,6 @@ Manual의 접힌 상세 설명에는 단계별 모의 PNG와 해당 Microsoft Le
 | `infra/` | Bicep 및 배포 템플릿 |
 | `.github/workflows/`, `.github/skills/` | GitHub Actions 및 저장소용 커스텀 스킬 |
 
-Azure 배포 시 루트 [`.env.example`](.env.example)을 `.env`로 복사해 필요한 값을 채웁니다. 로컬 실행에는 `.env`가 필요하지 않습니다. `.env`는 Git과 컨테이너 빌드에서 제외하며, 비밀 값은 Key Vault에만 저장합니다. 자세한 절차는 [운영 매뉴얼](manual/operator/azure-deployment.md)을 참고하세요.
+Azure 배포 시 루트 [`.env.example`](.env.example)을 `.env`로 복사해 필요한 값을 채웁니다. 로컬 실행에는 `.env`가 필요하지 않습니다. `.env`는 Git과 컨테이너 빌드에서 제외하며, 비밀 값은 Key Vault에만 저장합니다. 인프라 테스트는 Azure CLI와 Bicep이 있을 때 함께 실행하며 Azure CLI가 없으면 건너뜁니다. 자세한 절차는 [운영 매뉴얼](manual/operator/azure-deployment.md)을 참고하세요.
 
 참고: [Container Apps 인증 및 인가](https://learn.microsoft.com/azure/container-apps/authentication), [Entra 그룹 클레임 및 앱 역할](https://learn.microsoft.com/security/zero-trust/develop/configure-tokens-group-claims-app-roles).
